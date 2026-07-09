@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="description" content="Simulador de elegibilidade para os concursos do MININT em Angola. Funciona offline.">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MININT Vagas">
+    <title>MININT - Simulador de Requisitos 2026</title>
+    <style>
+        :root {
+            --primary: #0f172a;
+            --accent: #2563eb;
+            --success: #16a34a;
+            --warning: #ca8a04;
+            --danger: #dc2626;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+            --whatsapp: #25d366;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            overscroll-behavior-y: contain;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 12px;
+            padding-top: calc(12px + env(safe-area-inset-top));
+            padding-bottom: calc(12px + env(safe-area-inset-bottom));
+            padding-left: calc(12px + env(safe-area-inset-left));
+            padding-right: calc(12px + env(safe-area-inset-right));
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100dvh;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+
+        .phone-wrapper {
+            width: 100%;
+            max-width: 440px;
+            background: var(--card);
+            padding: 20px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+        }
+
+        @media (min-width: 640px) {
+            .phone-wrapper { max-width: 460px; padding: 28px; margin-top: 24px; }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .badge-status {
+            display: inline-block;
+            background: #dcfce7;
+            color: var(--success);
+            padding: 6px 14px;
+            border-radius: 9999px;
+            font-weight: 700;
+            font-size: 11px;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        .badge-offline {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            justify-content: center;
+            background: #fef3c7;
+            color: #78350f;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            font-weight: 700;
+            font-size: 11px;
+            margin-top: 8px;
+            text-transform: uppercase;
+        }
+
+        .badge-offline.show { display: inline-flex; }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            height: 52px;
+            padding: 0 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            color: var(--primary);
+            background-color: #fafafa;
+            outline: none;
+            transition: all 0.2s ease;
+            -webkit-appearance: none;
+        }
+
+        input[type="number"]:focus, select:focus,
+        input[type="number"]:focus-visible, select:focus-visible {
+            border-color: var(--accent);
+            background-color: #fff;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .segmented-control {
+            display: flex;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .segmented-control label {
+            flex: 1;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .segmented-control input {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+        }
+
+        .segmented-control .tab-btn {
+            text-align: center;
+            padding: 12px 0;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            color: #64748b;
+            transition: all 0.2s;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .segmented-control input:checked + .tab-btn {
+            background: var(--card);
+            color: var(--accent);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            font-weight: 700;
+        }
+
+        .segmented-control input:focus-visible + .tab-btn {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        button.btn-submit, button.btn-secondary {
+            width: 100%;
+            height: 54px;
+            min-height: 48px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+            transition: transform 0.1s;
+        }
+
+        button.btn-submit:active, button.btn-secondary:active {
+            transform: scale(0.98);
+        }
+
+        button:focus-visible {
+            outline: 3px solid #93c5fd;
+            outline-offset: 2px;
+        }
+
+        button.btn-secondary {
+            background: var(--primary);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+        }
+
+        #resultado {
+            margin-top: 24px;
+            display: none;
+        }
+
+        .resultado-titulo {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        .card-resultado {
+            padding: 16px;
+            border-radius: 14px;
+            margin-bottom: 10px;
+            border-left: 5px solid;
+            font-size: 14px;
+            line-height: 1.4;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .card-resultado.apto {
+            background: #f0fdf4;
+            border-left-color: var(--success);
+            color: #14532d;
+        }
+
+        .card-resultado.inapto {
+            background: #fef2f2;
+            border-left-color: var(--danger);
+            color: #7f1d1d;
+        }
+
+        .nota-extra {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 6px;
+            font-style: italic;
+        }
+
+        .alerta-provincia {
+            background: #fffbeb;
+            border: 1px solid #fef3c7;
+            border-radius: 12px;
+            padding: 12px;
+            color: #78350f;
+            font-size: 13px;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        /* Checklist de Documentos */
+        .box-documentos {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+
+        .box-documentos h3, .box-fisica h3 {
+            font-size: 14px;
+            color: var(--primary);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        .item-check {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            cursor: pointer;
+            min-height: 24px;
+        }
+
+        .item-check input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            min-width: 22px;
+            margin-top: 0;
+            accent-color: var(--success);
+        }
+
+        /* Bloco de Prova Física */
+        .box-fisica {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 16px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+
+        .box-fisica .form-group {
+            margin-bottom: 12px;
+        }
+
+        .resultado-fisica {
+            display: none;
+            margin-top: 14px;
+            padding: 14px;
+            border-radius: 12px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .nota-badge {
+            display: inline-block;
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .disclaimer {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+
+        /* Botão WhatsApp */
+        .btn-whatsapp {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            height: 50px;
+            min-height: 48px;
+            background: var(--whatsapp);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 15px;
+            box-shadow: 0 4px 10px rgba(37, 211, 102, 0.2);
+        }
+
+        .btn-whatsapp:focus-visible {
+            outline: 3px solid #93c5fd;
+            outline-offset: 2px;
+        }
+
+        /* Botão flutuante de instalação PWA */
+        .fab-install {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            position: fixed;
+            right: calc(16px + env(safe-area-inset-right));
+            bottom: calc(16px + env(safe-area-inset-bottom));
+            z-index: 999;
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 14px 18px;
+            border-radius: 9999px;
+            font-size: 14px;
+            font-weight: 700;
+            min-height: 52px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+            animation: fab-pop 0.3s ease;
+        }
+
+        .fab-install.show { display: inline-flex; }
+
+        .fab-install:active { transform: scale(0.96); }
+
+        .fab-install .fab-icon {
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .fab-install .fab-close {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            min-height: auto;
+            padding: 0;
+            margin-left: 2px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: none;
+        }
+
+        @keyframes fab-pop {
+            from { transform: scale(0.6); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .fab-install { animation: none; }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="phone-wrapper">
+    <header>
+        <h1>Guia de Vagas MININT</h1>
+        <p>Validação Instantânea de Requisitos 2026</p>
+        <span class="badge-status">Inscrição Gratuita</span>
+        <div id="badgeOffline" class="badge-offline">📴 Modo offline</div>
+    </header>
+
+    <form id="simuladorForm">
+        <div class="form-group">
+            <label>Género Biológico</label>
+            <div class="segmented-control">
+                <label>
+                    <input type="radio" name="sexo" value="M" checked>
+                    <div class="tab-btn">Masculino</div>
+                </label>
+                <label>
+                    <input type="radio" name="sexo" value="F">
+                    <div class="tab-btn">Feminino</div>
+                </label>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="provincia">Província de Residência</label>
+            <select id="provincia">
+                <option value="bengo">Bengo</option>
+                <option value="benguela">Benguela</option>
+                <option value="bie">Bié</option>
+                <option value="cabinda">Cabinda</option>
+                <option value="cuando">Cuando</option>
+                <option value="kwanza_norte">Cuanza Norte</option>
+                <option value="kwanza_sul">Cuanza Sul</option>
+                <option value="cubango">Cubango</option>
+                <option value="cunene">Cunene</option>
+                <option value="huambo">Huambo</option>
+                <option value="huila">Huíla</option>
+                <option value="icolo_bengo">Ícolo e Bengo</option>
+                <option value="luanda">Luanda</option>
+                <option value="lunda_norte">Lunda Norte</option>
+                <option value="lunda_sul">Lunda Sul</option>
+                <option value="malanje">Malanje</option>
+                <option value="moxico">Moxico</option>
+                <option value="moxico_leste">Moxico Leste</option>
+                <option value="namibe">Namibe</option>
+                <option value="uige">Uíge</option>
+                <option value="zaire">Zaire</option>
+                <option value="outras" selected>Outra Província</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="idade">Idade Atual (Anos)</label>
+            <input type="number" id="idade" required min="1" max="100" placeholder="Ex: 24" inputmode="numeric">
+        </div>
+
+        <div class="form-group">
+            <label for="altura">Altura Atual (Metros)</label>
+            <input type="number" id="altura" required step="0.01" min="1.00" max="2.50" placeholder="Ex: 1.65" inputmode="decimal">
+        </div>
+
+        <div class="form-group">
+            <label for="escolaridade">Nível Académico</label>
+            <select id="escolaridade">
+                <option value="inferior">Menos que a 9ª Classe</option>
+                <option value="9_classe" selected>9ª Classe Concluída</option>
+                <option value="medio">Ensino Médio Técnico</option>
+                <option value="superior">Ensino Superior (Licenciatura)</option>
+            </select>
+        </div>
+
+        <div class="form-group hidden" id="grupoAreaFormacao">
+            <label for="areaFormacao">Área de Especialidade</label>
+            <select id="areaFormacao">
+                <option value="outras" selected>Ciências Sociais / Educação / Outros</option>
+                <option value="criminal">Direito / Criminologia / Psicologia Forense</option>
+                <option value="saude">Saúde (Enfermagem, Medicina)</option>
+                <option value="tecnologia">Informática / Engenharia / Telecomunicações</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn-submit">Verificar Elegibilidade</button>
+    </form>
+
+    <div id="resultado">
+        <div class="resultado-titulo">Resultado do Perfil</div>
+        <div id="alertaProvinciaBox" class="hidden"></div>
+        <div id="listaResultados"></div>
+
+        <div class="box-documentos">
+            <h3>📂 Documentos Obrigatórios (Inscrição Online)</h3>
+            <div id="listaDocumentos"></div>
+            <p style="font-size: 11px; color: var(--success); font-weight: bold; margin-top: 10px;">
+                💡 NOTA: O Registo Criminal e o Documento Militar NÃO são necessários nesta fase online!
+            </p>
+        </div>
+
+        <div class="box-fisica">
+            <h3>🏃 Simulador de Prova Física</h3>
+            <div class="form-group">
+                <label for="abdominais">Abdominais em 1 minuto (repetições)</label>
+                <input type="number" id="abdominais" min="0" max="150" placeholder="Ex: 30" inputmode="numeric">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="corrida">Tempo na corrida de 2km (minutos)</label>
+                <input type="number" id="corrida" min="4" max="30" step="0.1" placeholder="Ex: 11.5" inputmode="decimal">
+            </div>
+            <button type="button" id="btnCalcularFisica" class="btn-secondary">Calcular Nota Estimada</button>
+
+            <div id="resultadoFisica" class="resultado-fisica">
+                <div>Nota estimada: <span id="notaFisica" class="nota-badge">--</span> / 20 valores</div>
+                <div id="detalheFisica" style="margin-top: 6px;"></div>
+                <div class="disclaimer">⚠️ Estimativa informativa baseada em tabelas de referência aproximadas por idade e sexo. Não é um valor oficial do MININT — a tabela real de pontuação é definida no edital do concurso.</div>
+            </div>
+        </div>
+
+        <a id="btnShareWhatsApp" href="#" target="_blank" class="btn-whatsapp">
+            <svg width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c1.1-6.045 6.466-6.474 6.474-6.474a6.562 6.562 0 0 1 4.646 1.93 6.562 6.562 0 0 1 1.93 4.647c-.007 3.622-2.961 6.577-6.566 6.577zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232z"/>
+            </svg>
+            Partilhar no WhatsApp
+        </a>
+    </div>
+</div>
+
+<button id="fabInstall" type="button" class="fab-install">
+    <span class="fab-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"/>
+            <path d="M7 10l5 5 5-5"/>
+            <path d="M4 19h16"/>
+        </svg>
+    </span>
+    <span>Instalar App</span>
+    <span id="fabClose" class="fab-close" role="button" aria-label="Fechar">✕</span>
+</button>
+
+<script>
+    // ---------- Formulário e Elegibilidade ----------
+    const escolaridadeSelect = document.getElementById('escolaridade');
+    const grupoAreaFormacao = document.getElementById('grupoAreaFormacao');
+
+    escolaridadeSelect.addEventListener('change', function() {
+        if (this.value === 'medio' || this.value === 'superior') {
+            grupoAreaFormacao.classList.remove('hidden');
+        } else {
+            grupoAreaFormacao.classList.add('hidden');
+        }
+    });
+
+    let ultimoResultadoTexto = '';
+
+    document.getElementById('simuladorForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const sexo = document.querySelector('input[name="sexo"]:checked').value;
+        const provincia = document.getElementById('provincia').value;
+        const idade = parseInt(document.getElementById('idade').value);
+        const altura = parseFloat(document.getElementById('altura').value);
+        const escolaridade = document.getElementById('escolaridade').value;
+        const areaFormacao = document.getElementById('areaFormacao').value;
+
+        const listaResultados = document.getElementById('listaResultados');
+        const alertaProvinciaBox = document.getElementById('alertaProvinciaBox');
+        const listaDocumentos = document.getElementById('listaDocumentos');
+        const resultadoDiv = document.getElementById('resultado');
+
+        listaResultados.innerHTML = '';
+
+        // 1. Alerta de Província (regra Luanda / Bengo / Ícolo e Bengo)
+        const provinciasSemVagasLocais = {
+            luanda: 'Luanda',
+            bengo: 'Bengo',
+            icolo_bengo: 'Ícolo e Bengo'
+        };
+        if (provinciasSemVagasLocais[provincia]) {
+            const nomeProvincia = provinciasSemVagasLocais[provincia];
+            alertaProvinciaBox.className = 'alerta-provincia';
+            alertaProvinciaBox.innerHTML = `⚠️ <strong>Nota sobre ${nomeProvincia}:</strong> O MININT confirmou que não existem vagas de colocação locais para Luanda, Bengo e Ícolo e Bengo. Podes concorrer, mas se fores aprovado, serás colocado noutra província do país.`;
+        } else {
+            alertaProvinciaBox.className = 'hidden';
+        }
+
+        // 2. Base de dados dos Órgãos
+        const orgaos = [
+            { id: "policia", nome: "Polícia Nacional", vagas: "3.000 vagas", idadeMin: 18, idadeMax: 35, alturaM: 1.65, alturaF: 1.60, escolaridadeMin: ["9_classe", "medio", "superior"], nota: "Habilitação aceite. Situação militar deve estar regularizada." },
+            { id: "sic", nome: "Serviço de Investigação Criminal (SIC)", vagas: "1.186 vagas", idadeMin: 18, idadeMax: 35, alturaM: 0.0, alturaF: 0.0, escolaridadeMin: ["medio", "superior"], nota: "Formação em conformidade com as exigências técnicas criminais." },
+            { id: "sme", nome: "Serviço de Migração e Estrangeiros (SME)", vagas: "1.074 vagas", idadeMin: 18, idadeMax: 30, alturaM: 1.65, alturaF: 1.60, escolaridadeMin: ["9_classe", "medio", "superior"], nota: "Requer carta de condução e noções de informática." },
+            { id: "penitenciario", nome: "Serviço Penitenciário", vagas: "1.211 vagas", idadeMin: 18, idadeMax: 30, alturaM: 1.70, alturaF: 1.65, escolaridadeMin: ["9_classe", "medio", "superior"], nota: "Indispensável apresentar bom comportamento cívico." },
+            { id: "bombeiros", nome: "Protecção Civil e Bombeiros", vagas: "1.211 vagas", idadeMin: 18, idadeMax: 30, alturaM: 1.65, alturaF: 1.60, escolaridadeMin: ["9_classe", "medio", "superior"], nota: "Necessário saber nadar para especialidade de mergulhador." }
+        ];
+
+        let aptosContador = 0;
+        let orgaosAptosNomes = [];
+
+        orgaos.forEach(orgao => {
+            const idadeValida = (idade >= orgao.idadeMin && idade <= orgao.idadeMax);
+            const alturaMinimaRequerida = (sexo === 'M') ? orgao.alturaM : orgao.alturaF;
+            const alturaValida = (altura >= alturaMinimaRequerida);
+            const escolaridadeValida = orgao.escolaridadeMin.includes(escolaridade);
+
+            let areaValidaParaOOrgao = true;
+            let avisoArea = "";
+
+            if (orgao.id === "sic" && (escolaridade === "medio" || escolaridade === "superior")) {
+                if (areaFormacao === "outras" || areaFormacao === "saude") {
+                    areaValidaParaOOrgao = false;
+                    avisoArea = "Formação em Educação ou Saúde não é integrada no perfil do SIC (prioridade para Direito, Criminologia ou TI).";
+                }
+            }
+
+            const divCard = document.createElement('div');
+            divCard.className = 'card-resultado';
+
+            if (idadeValida && alturaValida && escolaridadeValida && areaValidaParaOOrgao) {
+                divCard.classList.add('apto');
+                divCard.innerHTML = `<strong>🟢 DISPONÍVEL • ${orgao.nome}</strong><br><span style="font-size:12px; font-weight:600;">Quota: ${orgao.vagas}</span><div class="nota-extra">${orgao.nota}</div>`;
+                aptosContador++;
+                orgaosAptosNomes.push(orgao.nome);
+            } else {
+                let motivos = [];
+                if (!idadeValida) motivos.push(`idade fora do limite (${orgao.idadeMin} a ${orgao.idadeMax} anos)`);
+                if (!alturaValida) motivos.push(`altura abaixo do padrão (${alturaMinimaRequerida}m)`);
+                if (!escolaridadeValida) motivos.push(`nível escolar insuficiente`);
+                if (!areaValidaParaOOrgao) motivos.push(avisoArea);
+
+                divCard.classList.add('inapto');
+                divCard.innerHTML = `<strong>🔴 BLOQUEADO • ${orgao.nome}</strong><br><span style="font-size: 12px; font-weight: 600; display:block; margin-top:4px;">Motivo: ${motivos.join(' | ')}.</span>`;
+            }
+
+            listaResultados.appendChild(divCard);
+        });
+
+        // 3. Checklist de Documentos
+        let docsHTML = `
+            <label class="item-check"><input type="checkbox"> <span>Cópia digitalizada do Bilhete de Identidade (BI) válido</span></label>
+            <label class="item-check"><input type="checkbox"> <span>Foto digital recente tipo passe</span></label>
+        `;
+
+        if (escolaridade === '9_classe') {
+            docsHTML += `<label class="item-check"><input type="checkbox"> <span>Certificado ou Declaração da 9ª Classe com notas</span></label>`;
+        } else if (escolaridade === 'medio') {
+            docsHTML += `<label class="item-check"><input type="checkbox"> <span>Diploma ou Certificado do Ensino Médio Técnico</span></label>`;
+        } else if (escolaridade === 'superior') {
+            docsHTML += `<label class="item-check"><input type="checkbox"> <span>Diploma ou Certificado de Licenciatura (Homologado)</span></label>`;
+        }
+
+        listaDocumentos.innerHTML = docsHTML;
+
+        // 4. Botão WhatsApp Dinâmico
+        ultimoResultadoTexto = aptosContador > 0
+            ? `Fiz o teste no Guia de Vagas MININT 2026 e o meu perfil está qualificado para: ${orgaosAptosNomes.join(', ')}! Testa aqui também o teu perfil rapidamente:`
+            : `Fiz o teste no Guia de Vagas MININT 2026. Testa aqui também o teu perfil rapidamente:`;
+        atualizarLinkWhatsApp();
+
+        // Mostrar Bloco de Resultados
+        resultadoDiv.style.display = 'block';
+        document.getElementById('resultadoFisica').style.display = 'none';
+        resultadoDiv.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    function atualizarLinkWhatsApp() {
+        const texto = encodeURIComponent(ultimoResultadoTexto);
+        const urlPartilha = window.location.href;
+        document.getElementById('btnShareWhatsApp').href = `https://api.whatsapp.com/send?text=${texto} ${urlPartilha}`;
+    }
+
+    // ---------- Calculadora de Prova Física ----------
+    // Tabela de referência aproximada — meramente indicativa, não é a tabela oficial do concurso.
+    function pontuarCorrida(minutos, sexo) {
+        const limites = sexo === 'M'
+            ? [[8, 20], [9, 18], [10, 16], [11, 14], [12, 12], [13, 10]]
+            : [[9, 20], [10, 18], [11, 16], [12, 14], [13, 12], [14, 10]];
+        for (const [tempoMax, pontos] of limites) {
+            if (minutos <= tempoMax) return pontos;
+        }
+        return 6;
+    }
+
+    function pontuarAbdominais(repeticoes, sexo) {
+        const limites = sexo === 'M'
+            ? [[50, 20], [40, 18], [30, 16], [20, 14], [10, 10]]
+            : [[40, 20], [32, 18], [24, 16], [16, 14], [8, 10]];
+        for (const [minReps, pontos] of limites) {
+            if (repeticoes >= minReps) return pontos;
+        }
+        return 6;
+    }
+
+    document.getElementById('btnCalcularFisica').addEventListener('click', function() {
+        const sexo = document.querySelector('input[name="sexo"]:checked').value;
+        const abdominais = parseFloat(document.getElementById('abdominais').value);
+        const corrida = parseFloat(document.getElementById('corrida').value);
+
+        if (isNaN(abdominais) || isNaN(corrida)) {
+            alert('Preenche as abdominais e o tempo de corrida para calcular a nota estimada.');
+            return;
+        }
+
+        const notaCorrida = pontuarCorrida(corrida, sexo);
+        const notaAbdominais = pontuarAbdominais(abdominais, sexo);
+        const notaFinal = Math.round((notaCorrida + notaAbdominais) / 2);
+
+        const box = document.getElementById('resultadoFisica');
+        const situacao = notaFinal >= 10 ? '✅ Acima da média mínima estimada (10 valores).' : '⚠️ Abaixo da média mínima estimada (10 valores). Vale a pena treinar mais um pouco.';
+
+        document.getElementById('notaFisica').textContent = notaFinal;
+        document.getElementById('detalheFisica').innerHTML =
+            `Corrida (2km): ${notaCorrida}/20 &nbsp;•&nbsp; Abdominais (1min): ${notaAbdominais}/20<br>${situacao}`;
+        box.style.display = 'block';
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    // ---------- PWA: Service Worker + instalação + estado offline ----------
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        });
+    }
+
+    let eventoInstalacao = null;
+    const fabInstall = document.getElementById('fabInstall');
+
+    // Se a pessoa já fechou o botão nesta sessão, não voltamos a mostrar
+    let fabFechadoPeloUtilizador = false;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        eventoInstalacao = e;
+        if (!fabFechadoPeloUtilizador) fabInstall.classList.add('show');
+    });
+
+    fabInstall.addEventListener('click', async (e) => {
+        // Se clicou no "✕", só fecha o botão sem disparar a instalação
+        if (e.target.closest('#fabClose')) {
+            e.stopPropagation();
+            fabFechadoPeloUtilizador = true;
+            fabInstall.classList.remove('show');
+            return;
+        }
+        if (!eventoInstalacao) return;
+        eventoInstalacao.prompt();
+        await eventoInstalacao.userChoice;
+        eventoInstalacao = null;
+        fabInstall.classList.remove('show');
+    });
+
+    window.addEventListener('appinstalled', () => {
+        fabInstall.classList.remove('show');
+    });
+
+    function atualizarEstadoOffline() {
+        document.getElementById('badgeOffline').classList.toggle('show', !navigator.onLine);
+    }
+    window.addEventListener('online', atualizarEstadoOffline);
+    window.addEventListener('offline', atualizarEstadoOffline);
+    atualizarEstadoOffline();
+</script>
+
+</body>
+</html>
